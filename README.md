@@ -1,16 +1,26 @@
 # NvidiaGet - NVIDIA Driver Management Tool
 
-A command-line tool for automatically detecting, downloading, and installing the latest NVIDIA drivers with support for GeForce, RTX/Quadro, and Tesla devices on both desktop and laptop systems.
+A comprehensive command-line tool for NVIDIA driver management and 3D settings control. Features 14 granular commands for precise control over driver installation, version management, and registry-based settings configuration.
 
 ## Features
 
-- **Device Detection**: Automatically detects NVIDIA GPU devices using WMI
-- **Driver Discovery**: Finds the latest available drivers from NVIDIA's official sources
-- **Silent Installation**: Supports unattended driver installation
+### 🚀 **Driver Management (7 Commands)**
+- **Granular Control**: Individual commands for each driver operation
+- **Version Management**: Install specific versions or latest drivers  
+- **Uninstall Support**: Remove current or specific driver versions
 - **Progress Reporting**: Real-time download progress with speed and ETA
 - **Multiple Device Types**: Supports GeForce, RTX/Quadro, and Tesla devices
 - **Form Factor Detection**: Automatically detects desktop vs laptop configurations
-- **JSON Output**: Machine-readable output for automation scenarios
+
+### 🎯 **3D Settings Control (4 Working Commands)**
+- **Power Management**: Control NVIDIA power modes via registry
+- **OpenGL GPU Selection**: Per-application GPU preferences  
+- **Registry-Based**: Direct Windows registry manipulation for reliable settings
+- **No Admin Required**: OpenGL settings use user-level registry (HKCU)
+
+### 🚧 **Future Settings (3 Placeholder Commands)**
+- **Comprehensive Settings**: Framework for full NVIDIA Control Panel access
+- **Profile Management**: Application-specific driver profiles
 
 ## Architecture
 
@@ -67,15 +77,55 @@ The application gracefully detects unsupported platforms and provides clear erro
 
 ## Usage
 
-### Basic Commands
+### Quick Start
 
-#### Detect NVIDIA Devices
 ```bash
-# Human-readable output
-nvidiaget detect
+# Check current driver status
+NvidiaGet current-version
 
-# JSON output for automation
-nvidiaget detect --json
+# Install latest drivers  
+NvidiaGet install-latest
+
+# Set maximum performance for gaming
+NvidiaGet set-power-mode maximum
+NvidiaGet set-opengl-gpu high-performance --global
+```
+
+### All Commands (14 Total)
+
+#### Driver Management Commands
+```bash
+# Get information
+NvidiaGet current-version                    # Show current driver versions
+NvidiaGet list-available                     # Show available driver versions
+NvidiaGet list-installed                     # Show installed driver versions
+
+# Install drivers  
+NvidiaGet install-latest                     # Install latest driver
+NvidiaGet install-version 537.13             # Install specific version
+
+# Uninstall drivers
+NvidiaGet uninstall-current                  # Remove current driver
+NvidiaGet uninstall-version 537.13           # Remove specific version
+```
+
+#### 3D Settings Commands (Registry-Based - Working!)
+```bash
+# Power management
+NvidiaGet get-power-mode                     # Check current power mode
+NvidiaGet set-power-mode maximum             # Set to max performance
+
+# OpenGL GPU selection  
+NvidiaGet get-opengl-gpu                     # Check GPU preferences
+NvidiaGet set-opengl-gpu nvidia --global     # Use NVIDIA GPU globally
+```
+
+#### Future Settings Commands (Placeholders)
+```bash
+# General NVIDIA Control Panel settings (planned)
+NvidiaGet get-settings                       # Get all settings
+NvidiaGet set-settings "Antialiasing" "4x"   # Set specific setting  
+NvidiaGet reset-settings --all               # Reset to defaults
 ```
 
 #### Download Latest Drivers

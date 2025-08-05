@@ -18,8 +18,22 @@ public static class ServiceCollectionExtensions
 	/// <returns>The service collection for method chaining</returns>
 	public static IServiceCollection AddConsoleCommands(this IServiceCollection services)
 	{
-		services.AddTransient<DetectCommand>();
-		services.AddTransient<UpdateCommand>();
+				// Register all granular commands
+		services.AddTransient<GetCurrentVersionCommand>();
+		services.AddTransient<ListAvailableVersionsCommand>();
+		services.AddTransient<InstallLatestCommand>();
+		services.AddTransient<InstallSpecificVersionCommand>();
+		services.AddTransient<UninstallCurrentCommand>();
+		services.AddTransient<UninstallSpecificVersionCommand>();
+		services.AddTransient<ListInstalledVersionsCommand>();
+		services.AddTransient<GetNvidiaSettingsCommand>();
+		services.AddTransient<SetNvidiaSettingsCommand>();
+		services.AddTransient<ResetNvidiaSettingsCommand>();
+		services.AddTransient<GetPowerModeCommand>();
+		services.AddTransient<SetPowerModeCommand>();
+		services.AddTransient<GetOpenGLGpuCommand>();
+		services.AddTransient<SetOpenGLGpuCommand>();
+
 		services.AddTransient<CommandFactory>();
 		services.AddTransient(sp =>
 		{
@@ -35,14 +49,40 @@ public static class ServiceCollectionExtensions
 				Description = "Suppress all output except errors"
 			};
 
-			var detectCommand = commandFactory.CreateCommand<DetectCommand>(verboseOption, silentOption);
-			var updateCommand = commandFactory.CreateCommand<UpdateCommand>(verboseOption, silentOption);
+						// Create all granular commands
+			var getCurrentVersionCommand = commandFactory.CreateCommand<GetCurrentVersionCommand>(verboseOption, silentOption);
+			var listAvailableVersionsCommand = commandFactory.CreateCommand<ListAvailableVersionsCommand>(verboseOption, silentOption);
+			var installLatestCommand = commandFactory.CreateCommand<InstallLatestCommand>(verboseOption, silentOption);
+			var installSpecificVersionCommand = commandFactory.CreateCommand<InstallSpecificVersionCommand>(verboseOption, silentOption);
+			var uninstallCurrentCommand = commandFactory.CreateCommand<UninstallCurrentCommand>(verboseOption, silentOption);
+			var uninstallSpecificVersionCommand = commandFactory.CreateCommand<UninstallSpecificVersionCommand>(verboseOption, silentOption);
+			var listInstalledVersionsCommand = commandFactory.CreateCommand<ListInstalledVersionsCommand>(verboseOption, silentOption);
+			var getNvidiaSettingsCommand = commandFactory.CreateCommand<GetNvidiaSettingsCommand>(verboseOption, silentOption);
+			var setNvidiaSettingsCommand = commandFactory.CreateCommand<SetNvidiaSettingsCommand>(verboseOption, silentOption);
+			var resetNvidiaSettingsCommand = commandFactory.CreateCommand<ResetNvidiaSettingsCommand>(verboseOption, silentOption);
+			var getPowerModeCommand = commandFactory.CreateCommand<GetPowerModeCommand>(verboseOption, silentOption);
+			var setPowerModeCommand = commandFactory.CreateCommand<SetPowerModeCommand>(verboseOption, silentOption);
+			var getOpenGLGpuCommand = commandFactory.CreateCommand<GetOpenGLGpuCommand>(verboseOption, silentOption);
+			var setOpenGLGpuCommand = commandFactory.CreateCommand<SetOpenGLGpuCommand>(verboseOption, silentOption);
+
 			var rootCommand = new RootCommand("NVIDIA Driver Manager")
 			{
 				verboseOption,
 				silentOption,
-				detectCommand,
-				updateCommand,
+				getCurrentVersionCommand,
+				listAvailableVersionsCommand,
+				installLatestCommand,
+				installSpecificVersionCommand,
+				uninstallCurrentCommand,
+				uninstallSpecificVersionCommand,
+				listInstalledVersionsCommand,
+				getNvidiaSettingsCommand,
+				setNvidiaSettingsCommand,
+				resetNvidiaSettingsCommand,
+				getPowerModeCommand,
+				setPowerModeCommand,
+				getOpenGLGpuCommand,
+				setOpenGLGpuCommand,
 			};
 
 			return rootCommand;
