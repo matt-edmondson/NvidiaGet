@@ -15,6 +15,7 @@ trim_trailing_whitespace = true
 
 csharp_using_directive_placement = inside_namespace:error
 csharp_style_namespace_declarations = file_scoped:error
+csharp_style_prefer_top_level_statements = false:error
 
 # Windows-specific files that need CRLF
 [*.{bat,cmd,ps1}]

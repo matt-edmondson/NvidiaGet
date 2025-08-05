@@ -8,7 +8,7 @@ using NvidiaGet.Core.Models;
 /// <summary>
 /// Command to download and install the latest NVIDIA drivers
 /// </summary>
-public class UpdateCommand : Command
+public class UpdateCommand : CommandBase
 {
 	private readonly INvidiaDriverManager _driverManager;
 	private readonly IDriverDownloadService _downloadService;
@@ -33,38 +33,28 @@ public class UpdateCommand : Command
 		_logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
 		// Add command-specific options (not global ones)
-		var forceOption = new Option<bool>("--force", "-f")
-		{
-			Description = "Force update even if current drivers are up to date"
-		};
-
-		var skipElevationCheckOption = new Option<bool>("--skip-elevation-check")
+		SkipElevationCheckOption = new Option<bool>("--skip-elevation-check")
 		{
 			Description = "Skip administrator privilege check (not recommended)"
 		};
 
-		var downloadOnlyOption = new Option<bool>("--download-only", "-d")
+		DownloadOnlyOption = new Option<bool>("--download-only", "-d")
 		{
 			Description = "Download drivers but do not install them"
 		};
 
-		Add(forceOption);
-		Add(skipElevationCheckOption);
-		Add(downloadOnlyOption);
-
-		// Store options for access by Program.cs
-		ForceOption = forceOption;
-		SkipElevationCheckOption = skipElevationCheckOption;
-		DownloadOnlyOption = downloadOnlyOption;
-
-		// Action will be set by Program.cs with access to global options
+		Add(SkipElevationCheckOption);
+		Add(DownloadOnlyOption);
 	}
 
-	public async Task<int> ExecuteAsync(bool verbose = false, bool silent = false, bool force = false, bool skipElevationCheck = false, bool downloadOnly = false, CancellationToken cancellationToken = default)
+	public override async Task<int> ExecuteAsync(ParseResult parseResult, CancellationToken cancellationToken = default)
 	{
+		bool force = parseResult.GetValue(ForceOption);
+		bool skipElevationCheck = parseResult.GetValue(SkipElevationCheckOption);
+		bool downloadOnly = parseResult.GetValue(DownloadOnlyOption);
 		try
 		{
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine("NVIDIA Driver Manager");
 				System.Console.WriteLine("====================");
@@ -77,7 +67,7 @@ public class UpdateCommand : Command
 			{
 				if (!skipElevationCheck && !_installationService.IsElevated())
 				{
-					if (!silent)
+					if (!Silent)
 					{
 						System.Console.WriteLine("❌ Administrator privileges required for driver installation.");
 						System.Console.WriteLine("   Please run this command as Administrator.");
@@ -91,12 +81,13 @@ public class UpdateCommand : Command
 						System.Console.WriteLine("Or use --skip-elevation-check (not recommended)");
 						System.Console.WriteLine("Or use --download-only to just download drivers");
 					}
+
 					return 1;
 				}
 			}
 
 			// Set up progress reporting
-			var progress = !silent ? new Progress<DownloadProgress>(p =>
+			var progress = !Silent ? new Progress<DownloadProgress>(p =>
 			{
 				var speed = p.BytesPerSecond > 0 ? $" at {p.BytesPerSecond / (1024 * 1024):F1} MB/s" : "";
 				var eta = p.EstimatedTimeRemaining.HasValue ? $" ETA: {p.EstimatedTimeRemaining:mm\\:ss}" : "";
@@ -106,47 +97,49 @@ public class UpdateCommand : Command
 			// Execute the appropriate operation
 			if (downloadOnly)
 			{
-				var downloadResult = await DownloadDriversOnly(progress, verbose, silent, cancellationToken);
+				var downloadResult = await DownloadDriversOnly(progress, cancellationToken);
 				return downloadResult;
 			}
 			else
 			{
 				var updateResults = await _driverManager.UpdateAllDriversAsync(progress, cancellationToken);
-				return ProcessUpdateResults(updateResults, progress, verbose, silent, force);
+				return ProcessUpdateResults(updateResults, progress);
 			}
 		}
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "An error occurred during driver update");
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine($"❌ An error occurred: {ex.Message}");
-				if (verbose)
+				if (Verbose)
 				{
 					System.Console.WriteLine($"   Stack trace: {ex.StackTrace}");
 				}
 			}
+
 			return 1;
 		}
 	}
 
-	private async Task<int> DownloadDriversOnly(IProgress<DownloadProgress>? progress, bool verbose, bool silent, CancellationToken cancellationToken)
+	private async Task<int> DownloadDriversOnly(IProgress<DownloadProgress>? progress, CancellationToken cancellationToken)
 	{
 		var deviceDriverMap = await _driverManager.DiscoverLatestDriversAsync(cancellationToken);
 
 		if (!deviceDriverMap.Any())
 		{
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine("❌ No NVIDIA devices found to download drivers for.");
 			}
+
 			return 1;
 		}
 
 		var downloadPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "NvidiaDrivers");
 		Directory.CreateDirectory(downloadPath);
 
-		if (!silent)
+		if (!Silent)
 		{
 			System.Console.WriteLine($"📁 Downloading drivers to: {downloadPath}");
 			System.Console.WriteLine();
@@ -158,7 +151,7 @@ public class UpdateCommand : Command
 		{
 			try
 			{
-				if (!silent)
+				if (!Silent)
 				{
 					System.Console.WriteLine($"📦 Downloading for {device.DeviceName}...");
 				}
@@ -166,7 +159,7 @@ public class UpdateCommand : Command
 				var filePath = Path.Combine(downloadPath, driverInfo!.FileName);
 				await _downloadService.DownloadDriverAsync(driverInfo, filePath, progress, cancellationToken);
 
-				if (!silent)
+				if (!Silent)
 				{
 					System.Console.WriteLine($"✅ Downloaded: {filePath}");
 					System.Console.WriteLine();
@@ -175,7 +168,7 @@ public class UpdateCommand : Command
 			catch (Exception ex)
 			{
 				allSuccessful = false;
-				if (!silent)
+				if (!Silent)
 				{
 					System.Console.WriteLine($"❌ Failed to download driver for {device.DeviceName}: {ex.Message}");
 					System.Console.WriteLine();
@@ -183,7 +176,7 @@ public class UpdateCommand : Command
 			}
 		}
 
-		if (!silent)
+		if (!Silent)
 		{
 			if (allSuccessful)
 			{
@@ -199,9 +192,9 @@ public class UpdateCommand : Command
 		return allSuccessful ? 0 : 1;
 	}
 
-	private int ProcessUpdateResults(IReadOnlyDictionary<GpuDevice, InstallationResult> results, IProgress<DownloadProgress>? progress, bool verbose, bool silent, bool force)
+	private int ProcessUpdateResults(IReadOnlyDictionary<GpuDevice, InstallationResult> results, IProgress<DownloadProgress>? progress)
 	{
-		if (!silent && progress != null)
+		if (!Silent && progress != null)
 		{
 			System.Console.WriteLine(); // New line after progress
 			System.Console.WriteLine();
@@ -209,10 +202,11 @@ public class UpdateCommand : Command
 
 		if (!results.Any())
 		{
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine("❌ No NVIDIA devices found to update.");
 			}
+
 			return 1;
 		}
 
@@ -221,7 +215,7 @@ public class UpdateCommand : Command
 
 		foreach (var (device, result) in results)
 		{
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine($"📦 {device.DeviceName}:");
 			}
@@ -229,14 +223,15 @@ public class UpdateCommand : Command
 			if (result.IsSuccess)
 			{
 				hasUpdates = true;
-				if (!silent)
+				if (!Silent)
 				{
 					System.Console.WriteLine($"   ✅ Successfully installed in {result.InstallationDuration.TotalMinutes:F1} minutes");
 					if (result.RequiresRestart)
 					{
 						System.Console.WriteLine("   🔄 System restart required to complete installation");
 					}
-					if (verbose && !string.IsNullOrEmpty(result.ErrorMessage))
+
+					if (Verbose && !string.IsNullOrEmpty(result.ErrorMessage))
 					{
 						System.Console.WriteLine($"   📝 Additional info: {result.ErrorMessage}");
 					}
@@ -245,7 +240,7 @@ public class UpdateCommand : Command
 			else
 			{
 				allSuccessful = false;
-				if (!silent)
+				if (!Silent)
 				{
 					System.Console.WriteLine($"   ❌ Installation failed (Exit Code: {result.ExitCode})");
 					if (!string.IsNullOrEmpty(result.ErrorMessage))
@@ -255,7 +250,7 @@ public class UpdateCommand : Command
 				}
 			}
 
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine();
 			}
@@ -264,7 +259,7 @@ public class UpdateCommand : Command
 		if (allSuccessful && hasUpdates)
 		{
 			var needsRestart = results.Any(r => r.Value.RequiresRestart);
-			if (!silent)
+			if (!Silent)
 			{
 				if (needsRestart)
 				{
@@ -276,22 +271,25 @@ public class UpdateCommand : Command
 					System.Console.WriteLine("🎉 All drivers updated successfully!");
 				}
 			}
+
 			return 0;
 		}
 		else if (allSuccessful && !hasUpdates)
 		{
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine("✅ All drivers are already up to date!");
 			}
+
 			return 0;
 		}
 		else
 		{
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine("⚠️  Some driver installations failed. Please check the errors above.");
 			}
+
 			return 1;
 		}
 	}

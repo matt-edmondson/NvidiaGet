@@ -1,13 +1,14 @@
 namespace NvidiaGet.Console.Commands;
-using System.CommandLine;
-using System.CommandLine.Parsing;
 using Microsoft.Extensions.Logging;
+
 using NvidiaGet.Core.Interfaces;
+
+using System.CommandLine;
 
 /// <summary>
 /// Command to detect NVIDIA devices and check for available driver updates
 /// </summary>
-public class DetectCommand : Command
+public class DetectCommand : CommandBase
 {
 	private readonly INvidiaDriverManager _driverManager;
 	private readonly ILogger<DetectCommand> _logger;
@@ -17,15 +18,13 @@ public class DetectCommand : Command
 	{
 		_driverManager = driverManager ?? throw new ArgumentNullException(nameof(driverManager));
 		_logger = logger ?? throw new ArgumentNullException(nameof(logger));
-
-		// Action will be set by Program.cs with access to global options
 	}
 
-	public async Task<int> ExecuteAsync(bool verbose = false, bool silent = false, CancellationToken cancellationToken = default)
+	public override async Task<int> ExecuteAsync(ParseResult parseResult, CancellationToken cancellationToken = default)
 	{
 		try
 		{
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine("NVIDIA Driver Manager");
 				System.Console.WriteLine("====================");
@@ -37,7 +36,7 @@ public class DetectCommand : Command
 
 			if (!deviceDriverMap.Any())
 			{
-				if (!silent)
+				if (!Silent)
 				{
 					System.Console.WriteLine("❌ No NVIDIA devices found on this system.");
 					System.Console.WriteLine("   Please ensure:");
@@ -45,6 +44,7 @@ public class DetectCommand : Command
 					System.Console.WriteLine("   • Device drivers are installed");
 					System.Console.WriteLine("   • Device is enabled in Device Manager");
 				}
+
 				return 1;
 			}
 
@@ -52,14 +52,14 @@ public class DetectCommand : Command
 
 			foreach (var (device, driverInfo) in deviceDriverMap)
 			{
-				if (!silent)
+				if (!Silent)
 				{
 					System.Console.WriteLine($"🔍 Found Device: {device.DeviceName}");
 					System.Console.WriteLine($"   Device Type: {device.DeviceType}");
 					System.Console.WriteLine($"   Form Factor: {device.FormFactor}");
 					System.Console.WriteLine($"   Current Driver: {device.CurrentDriverVersion ?? "Unknown"}");
 
-					if (verbose)
+					if (Verbose)
 					{
 						System.Console.WriteLine($"   Device ID: {device.DeviceId}");
 						System.Console.WriteLine($"   Supported: {device.IsSupported}");
@@ -68,14 +68,14 @@ public class DetectCommand : Command
 
 				if (driverInfo != null)
 				{
-					if (!silent)
+					if (!Silent)
 					{
 						System.Console.WriteLine($"   ✅ Latest Driver: {driverInfo.Version}");
 						System.Console.WriteLine($"   Release Date: {driverInfo.ReleaseDate:yyyy-MM-dd}");
 						System.Console.WriteLine($"   Download Size: {driverInfo.FileSizeBytes / (1024 * 1024):F1} MB");
 						System.Console.WriteLine($"   WHQL Certified: {(driverInfo.IsWhqlCertified ? "Yes" : "No")}");
 
-						if (verbose)
+						if (Verbose)
 						{
 							System.Console.WriteLine($"   Download URL: {driverInfo.DownloadUrl}");
 							System.Console.WriteLine($"   File Name: {driverInfo.FileName}");
@@ -87,14 +87,14 @@ public class DetectCommand : Command
 						!string.Equals(device.CurrentDriverVersion, driverInfo.Version, StringComparison.OrdinalIgnoreCase))
 					{
 						hasUpdates = true;
-						if (!silent)
+						if (!Silent)
 						{
 							System.Console.WriteLine("   📦 Update Available!");
 						}
 					}
 					else
 					{
-						if (!silent)
+						if (!Silent)
 						{
 							System.Console.WriteLine("   ✅ Driver is up to date");
 						}
@@ -102,19 +102,19 @@ public class DetectCommand : Command
 				}
 				else
 				{
-					if (!silent)
+					if (!Silent)
 					{
 						System.Console.WriteLine("   ❌ No compatible driver found");
 					}
 				}
 
-				if (!silent)
+				if (!Silent)
 				{
 					System.Console.WriteLine();
 				}
 			}
 
-			if (!silent)
+			if (!Silent)
 			{
 				if (hasUpdates)
 				{
@@ -131,14 +131,15 @@ public class DetectCommand : Command
 		catch (Exception ex)
 		{
 			_logger.LogError(ex, "An error occurred during device detection");
-			if (!silent)
+			if (!Silent)
 			{
 				System.Console.WriteLine($"❌ An error occurred: {ex.Message}");
-				if (verbose)
+				if (Verbose)
 				{
 					System.Console.WriteLine($"   Stack trace: {ex.StackTrace}");
 				}
 			}
+
 			return 1;
 		}
 	}
