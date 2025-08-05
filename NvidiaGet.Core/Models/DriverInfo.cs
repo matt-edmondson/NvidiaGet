@@ -49,4 +49,20 @@ public record DriverInfo
 	/// Supported device types
 	/// </summary>
 	public IReadOnlyList<DeviceType> SupportedDeviceTypes { get; init; } = Array.Empty<DeviceType>();
+
+	/// <summary>
+	/// The driver branch/SKU (Game Ready, Studio, or Workstation)
+	/// </summary>
+	public DriverBranch Branch { get; init; } = DriverBranch.Unknown;
+
+	/// <summary>
+	/// Gets a formatted display string for the driver
+	/// </summary>
+	/// <returns>Formatted driver information</returns>
+	public string GetDisplayString()
+	{
+		var branchText = Branch != DriverBranch.Unknown ? $" ({Branch.GetDisplayName()})" : "";
+		var whqlText = IsWhqlCertified ? " WHQL" : " Beta";
+		return $"{Version}{branchText}{whqlText}";
+	}
 }

@@ -23,9 +23,9 @@ NvidiaGet set-opengl-gpu high-performance --global
 | Command | Purpose | Example |
 |---------|---------|---------|
 | `current-version` | Get current driver version | `NvidiaGet current-version` |
-| `list-available` | List available versions | `NvidiaGet list-available --include-prerelease` |
+| `list-available` | List available versions | `NvidiaGet list-available --workstation` |
 | `list-installed` | List installed versions | `NvidiaGet list-installed` |
-| `install-latest` | Install latest driver | `NvidiaGet install-latest --force` |
+| `install-latest` | Install latest driver | `NvidiaGet install-latest --workstation` |
 | `install-version` | Install specific version | `NvidiaGet install-version 537.13` |
 | `uninstall-current` | Uninstall current driver | `NvidiaGet uninstall-current --force` |
 | `uninstall-version` | Uninstall specific version | `NvidiaGet uninstall-version 537.13` |
@@ -55,6 +55,14 @@ NvidiaGet set-opengl-gpu high-performance --global
 NvidiaGet install-latest                           # Latest drivers
 NvidiaGet set-power-mode maximum --force           # Max performance
 NvidiaGet set-opengl-gpu high-performance --global # Use NVIDIA GPU
+```
+
+### **Professional Workstation Setup (RTX/Quadro Cards)**
+```bash
+# Maximum stability for professional work
+NvidiaGet install-latest --workstation             # Workstation drivers (maximum stability)
+NvidiaGet set-power-mode maximum --force           # Max performance 
+NvidiaGet set-opengl-gpu high-performance --global # Use professional GPU
 ```
 
 ### **Battery Saving (Laptops)**

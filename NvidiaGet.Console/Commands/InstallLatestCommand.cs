@@ -16,6 +16,9 @@ public class InstallLatestCommand : CommandBase
 	public Option<bool> ForceOption { get; private set; } = null!;
 	public Option<bool> SkipElevationCheckOption { get; private set; } = null!;
 	public Option<bool> DownloadOnlyOption { get; private set; } = null!;
+	public Option<bool> StudioOption { get; private set; } = null!;
+	public Option<bool> GameReadyOption { get; private set; } = null!;
+	public Option<bool> WorkstationOption { get; private set; } = null!;
 
 	public InstallLatestCommand(
 		INvidiaDriverManager driverManager,
@@ -43,9 +46,28 @@ public class InstallLatestCommand : CommandBase
 			Description = "Download drivers but do not install them"
 		};
 
+		// Driver branch options
+		StudioOption = new Option<bool>("--studio", "-s")
+		{
+			Description = "Install Studio drivers (optimized for content creation)"
+		};
+
+		GameReadyOption = new Option<bool>("--game-ready", "-g")
+		{
+			Description = "Install Game Ready drivers (optimized for gaming)"
+		};
+
+		WorkstationOption = new Option<bool>("--workstation", "-w")
+		{
+			Description = "Install Workstation drivers (maximum stability for professional workloads)"
+		};
+
 		Add(ForceOption);
 		Add(SkipElevationCheckOption);
 		Add(DownloadOnlyOption);
+		Add(StudioOption);
+		Add(GameReadyOption);
+		Add(WorkstationOption);
 	}
 
 	public override async Task<int> ExecuteAsync(ParseResult parseResult, CancellationToken cancellationToken = default)
@@ -53,6 +75,13 @@ public class InstallLatestCommand : CommandBase
 		bool force = parseResult.GetValue(ForceOption);
 		bool skipElevationCheck = parseResult.GetValue(SkipElevationCheckOption);
 		bool downloadOnly = parseResult.GetValue(DownloadOnlyOption);
+		bool studioOnly = parseResult.GetValue(StudioOption);
+		bool gameReadyOnly = parseResult.GetValue(GameReadyOption);
+		bool workstationOnly = parseResult.GetValue(WorkstationOption);
+
+		// Determine the requested driver branch
+		var requestedBranch = GetRequestedBranch(studioOnly, gameReadyOnly, workstationOnly);
+		if (requestedBranch == null) return 1; // Invalid combination
 
 		try
 		{
@@ -60,7 +89,8 @@ public class InstallLatestCommand : CommandBase
 			{
 				System.Console.WriteLine("NVIDIA Driver Manager - Install Latest");
 				System.Console.WriteLine("======================================");
-				System.Console.WriteLine(downloadOnly ? "Downloading latest drivers..." : "Installing latest NVIDIA drivers...");
+				var branchText = requestedBranch != DriverBranch.Unknown ? $" ({requestedBranch.Value.GetDisplayName()})" : "";
+				System.Console.WriteLine(downloadOnly ? $"Downloading latest drivers{branchText}..." : $"Installing latest NVIDIA drivers{branchText}...");
 				System.Console.WriteLine();
 			}
 
@@ -254,5 +284,29 @@ public class InstallLatestCommand : CommandBase
 			}
 			return 1;
 		}
+	}
+
+	/// <summary>
+	/// Determines the requested driver branch from command options
+	/// </summary>
+	private DriverBranch? GetRequestedBranch(bool studioOnly, bool gameReadyOnly, bool workstationOnly)
+	{
+		var optionCount = (studioOnly ? 1 : 0) + (gameReadyOnly ? 1 : 0) + (workstationOnly ? 1 : 0);
+
+		if (optionCount > 1)
+		{
+			if (!Silent)
+			{
+				System.Console.WriteLine("❌ Error: Cannot specify multiple driver branch options simultaneously.");
+				System.Console.WriteLine("   Use one of: --studio, --game-ready, or --workstation");
+			}
+			return null;
+		}
+
+		if (studioOnly) return DriverBranch.Studio;
+		if (gameReadyOnly) return DriverBranch.GameReady;
+		if (workstationOnly) return DriverBranch.Workstation;
+
+		return DriverBranch.Unknown; // Use device-specific default
 	}
 }

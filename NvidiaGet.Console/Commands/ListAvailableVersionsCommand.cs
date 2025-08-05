@@ -1,6 +1,7 @@
 namespace NvidiaGet.Console.Commands;
 using Microsoft.Extensions.Logging;
 using NvidiaGet.Core.Interfaces;
+using NvidiaGet.Core.Models;
 using System.CommandLine;
 
 /// <summary>
@@ -13,6 +14,9 @@ public class ListAvailableVersionsCommand : CommandBase
 	private readonly ILogger<ListAvailableVersionsCommand> _logger;
 
 	public Option<bool> IncludePreReleaseOption { get; private set; } = null!;
+	public Option<bool> StudioOption { get; private set; } = null!;
+	public Option<bool> GameReadyOption { get; private set; } = null!;
+	public Option<bool> WorkstationOption { get; private set; } = null!;
 
 	public ListAvailableVersionsCommand(
 		IDeviceDetectionService deviceDetectionService,
@@ -30,12 +34,38 @@ public class ListAvailableVersionsCommand : CommandBase
 			Description = "Include pre-release (beta) drivers in the results"
 		};
 
+		// Driver branch options
+		StudioOption = new Option<bool>("--studio", "-s")
+		{
+			Description = "Show only Studio drivers (optimized for content creation)"
+		};
+
+		GameReadyOption = new Option<bool>("--game-ready", "-g")
+		{
+			Description = "Show only Game Ready drivers (optimized for gaming)"
+		};
+
+		WorkstationOption = new Option<bool>("--workstation", "-w")
+		{
+			Description = "Show only Workstation drivers (maximum stability for professional workloads)"
+		};
+
 		Add(IncludePreReleaseOption);
+		Add(StudioOption);
+		Add(GameReadyOption);
+		Add(WorkstationOption);
 	}
 
 	public override async Task<int> ExecuteAsync(ParseResult parseResult, CancellationToken cancellationToken = default)
 	{
 		bool includePreRelease = parseResult.GetValue(IncludePreReleaseOption);
+		bool studioOnly = parseResult.GetValue(StudioOption);
+		bool gameReadyOnly = parseResult.GetValue(GameReadyOption);
+		bool workstationOnly = parseResult.GetValue(WorkstationOption);
+
+		// Determine the requested driver branch
+		var requestedBranch = GetRequestedBranch(studioOnly, gameReadyOnly, workstationOnly);
+		if (requestedBranch == null) return 1; // Invalid combination
 
 		try
 		{
@@ -43,7 +73,8 @@ public class ListAvailableVersionsCommand : CommandBase
 			{
 				System.Console.WriteLine("NVIDIA Driver Manager - Available Versions");
 				System.Console.WriteLine("==========================================");
-				System.Console.WriteLine($"Searching for available drivers{(includePreRelease ? " (including pre-release)" : "")}...");
+				var branchText = requestedBranch != DriverBranch.Unknown ? $" ({requestedBranch.Value.GetDisplayName()})" : "";
+				System.Console.WriteLine($"Searching for available drivers{branchText}{(includePreRelease ? " (including pre-release)" : "")}...");
 				System.Console.WriteLine();
 			}
 
@@ -67,15 +98,18 @@ public class ListAvailableVersionsCommand : CommandBase
 			{
 				if (!Silent)
 				{
+					var recommendedBranch = device.DeviceType.GetRecommendedBranch();
 					System.Console.WriteLine($"🖥️  Device: {device.DeviceName}");
 					System.Console.WriteLine($"   Device Type: {device.DeviceType}");
 					System.Console.WriteLine($"   Form Factor: {device.FormFactor}");
+					System.Console.WriteLine($"   Recommended Branch: {recommendedBranch.GetDisplayName()}");
 					System.Console.WriteLine();
 				}
 
 				try
 				{
-					var availableDrivers = await _driverSearchService.SearchDriversAsync(device, includePreRelease, cancellationToken);
+					var searchBranch = requestedBranch ?? device.DeviceType.GetRecommendedBranch();
+				var availableDrivers = await _driverSearchService.SearchDriversAsync(device, includePreRelease, searchBranch, cancellationToken);
 
 					if (!availableDrivers.Any())
 					{
@@ -94,10 +128,11 @@ public class ListAvailableVersionsCommand : CommandBase
 
 						foreach (var driver in availableDrivers.OrderByDescending(d => d.ReleaseDate))
 						{
-							System.Console.WriteLine($"   ✅ Version: {driver.Version}");
-							System.Console.WriteLine($"      Release Date: {driver.ReleaseDate:yyyy-MM-dd}");
-							System.Console.WriteLine($"      File Size: {driver.FileSizeBytes / (1024 * 1024):F1} MB");
-							System.Console.WriteLine($"      WHQL Certified: {(driver.IsWhqlCertified ? "Yes" : "No")}");
+													System.Console.WriteLine($"   ✅ Version: {driver.GetDisplayString()}");
+						System.Console.WriteLine($"      Release Date: {driver.ReleaseDate:yyyy-MM-dd}");
+						System.Console.WriteLine($"      File Size: {driver.FileSizeBytes / (1024 * 1024):F1} MB");
+						System.Console.WriteLine($"      Branch: {driver.Branch.GetDisplayName()}");
+						System.Console.WriteLine($"      WHQL Certified: {(driver.IsWhqlCertified ? "Yes" : "No")}");
 
 							if (Verbose)
 							{
@@ -139,5 +174,29 @@ public class ListAvailableVersionsCommand : CommandBase
 
 			return 1;
 		}
+	}
+
+	/// <summary>
+	/// Determines the requested driver branch from command options
+	/// </summary>
+	private DriverBranch? GetRequestedBranch(bool studioOnly, bool gameReadyOnly, bool workstationOnly)
+	{
+		var optionCount = (studioOnly ? 1 : 0) + (gameReadyOnly ? 1 : 0) + (workstationOnly ? 1 : 0);
+
+		if (optionCount > 1)
+		{
+			if (!Silent)
+			{
+				System.Console.WriteLine("❌ Error: Cannot specify multiple driver branch options simultaneously.");
+				System.Console.WriteLine("   Use one of: --studio, --game-ready, or --workstation");
+			}
+			return null;
+		}
+
+		if (studioOnly) return DriverBranch.Studio;
+		if (gameReadyOnly) return DriverBranch.GameReady;
+		if (workstationOnly) return DriverBranch.Workstation;
+
+		return DriverBranch.Unknown; // Use device-specific default
 	}
 }
