@@ -11,24 +11,34 @@ public class DeviceDetectionService : IDeviceDetectionService
 {
 	private static readonly Dictionary<string, DeviceType> DeviceTypeMapping = new(StringComparer.OrdinalIgnoreCase)
 	{
-        // GeForce series
-        { "geforce", DeviceType.GeForce },
-		{ "gtx", DeviceType.GeForce },
-		{ "rtx", DeviceType.GeForce },
-
-        // Quadro/Professional series
+        // Quadro/Professional series (CHECK THESE FIRST - more specific patterns)
         { "quadro", DeviceType.Quadro },
-		{ "rtx a", DeviceType.Quadro },
-		{ "rtx ada", DeviceType.Quadro },
-		{ "a10", DeviceType.Quadro },
+		{ "rtx a", DeviceType.Quadro },        // RTX A-series (A2000, A4000, A5000, A6000)
+		{ "rtx ada", DeviceType.Quadro },      // RTX Ada generation
+		{ "a10", DeviceType.Quadro },          // A10, A40 professional cards
 		{ "a16", DeviceType.Quadro },
 		{ "a40", DeviceType.Quadro },
+		{ "a100", DeviceType.Quadro },         // A100 professional
+		{ "a800", DeviceType.Quadro },         // A800 professional
+		{ "l4", DeviceType.Quadro },           // L4, L40 professional
+		{ "l40", DeviceType.Quadro },
 
-        // Tesla/Data Center series
+        // Tesla/Data Center series (CHECK BEFORE GeForce RTX)
         { "tesla", DeviceType.Tesla },
 		{ "v100", DeviceType.Tesla },
 		{ "p100", DeviceType.Tesla },
 		{ "k80", DeviceType.Tesla },
+		{ "h100", DeviceType.Tesla },          // H100 data center
+
+        // GeForce series (CHECK LAST - most general patterns)
+        { "geforce", DeviceType.GeForce },
+		{ "gtx", DeviceType.GeForce },
+		{ "geforce rtx", DeviceType.GeForce }, // Gaming RTX cards (RTX 3060, 4080, etc.)
+		{ "rtx 10", DeviceType.GeForce },      // RTX 1060 (if exists)
+		{ "rtx 20", DeviceType.GeForce },      // RTX 2060, 2070, 2080, 2080 Ti
+		{ "rtx 30", DeviceType.GeForce },      // RTX 3060, 3070, 3080, 3090
+		{ "rtx 40", DeviceType.GeForce },      // RTX 4060, 4070, 4080, 4090
+		{ "rtx 50", DeviceType.GeForce },      // Future RTX 5000 series
 	};
 
 	/// <inheritdoc />
