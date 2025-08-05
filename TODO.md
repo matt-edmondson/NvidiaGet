@@ -1,0 +1,11 @@
+- provide a command line command to get the current nvidia driver version
+- provide a command line command to get the available nvidia driver versions
+- provide a command line command to install the latest nvidia driver version
+- provide a command line command to install a specific nvidia driver version
+- provide a command line command to uninstall the current nvidia driver version
+- provide a command line command to uninstall a specific nvidia driver version
+- provide a command line command to list the installed nvidia driver versions
+- provide a command line command to list the available nvidia driver versions
+- provide a command line command to set the settings that are in the nvidia control panel
+- provide a command line command to get the settings that are in the nvidia control panel
+- provide a command line command to reset the settings that are in the nvidia control panel
